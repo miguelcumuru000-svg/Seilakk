@@ -1,0 +1,51 @@
+name: Windows Cloud PC - AnyDesk (Optimized)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Start Build...
+    runs-on: windows-latest
+    timeout-minutes: 10080 # Maximum of 7 days to avoid excessive runtime
+
+    steps:
+      - name: Downloading and Installing Essentials
+        run: |
+          # Download the .bat file to install essential components
+          Invoke-WebRequest -Uri "https://www.dropbox.com/scl/fi/7eiczvgil84czu55dxep3/Downloads.bat?rlkey=wzdc1wxjsph2b7r0atplmdz3p&dl=1" -OutFile "Downloads.bat"
+          # Execute the .bat script to install components
+          cmd /c Downloads.bat
+
+      - name: Log into AnyDesk
+        run: |
+          # Check if start.bat exists before running
+          if (Test-Path "start.bat") {
+            cmd /c start.bat
+          } else {
+            Write-Host "start.bat file not found. Check the configuration."
+          }
+
+      - name: Monitor and restart AnyDesk if needed
+        run: |
+          # Monitor AnyDesk connection and restart if necessary
+          while ($true) {
+            $process = Get-Process -Name "AnyDesk" -ErrorAction SilentlyContinue
+            if (-not $process) {
+              Write-Host "AnyDesk is not running, restarting..."
+              cmd /c start.bat
+            }
+            Start-Sleep -Seconds 300 # Check every 5 minutes
+          }
+
+      - name: Time Counter (Long Running Task)
+        run: |
+          # Keep the machine running
+          Start-Sleep -Seconds 604800 # 7 days of continuous execution
+
+      - name: Clean temporary files
+        if: success() # Runs this step only if all previous steps succeeded
+        run: |
+          # Remove temporary files or generated logs
+          Remove-Item Downloads.bat -Force
+          Write-Host "Cleanup complete."
